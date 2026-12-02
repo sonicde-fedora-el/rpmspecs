@@ -6,7 +6,7 @@
 
 Name:    sonic-win
 Version: 6.8.2
-Release:        9%{?dist}
+Release:        10%{?dist}
 Summary: KDE Window manager
 
 License: BSD-2-Clause AND BSD-3-Clause AND CC0-1.0 AND GPL-2.0-only AND GPL-2.0-or-later AND GPL-3.0-only AND GPL-3.0-or-later AND LGPL-2.0-only AND LGPL-2.0-or-later AND LGPL-2.1-only AND LGPL-2.1-or-later AND LGPL-3.0-only AND (GPL-2.0-only OR GPL-3.0-only) AND (LGPL-2.1-only OR LGPL-3.0-only) AND MIT
@@ -23,6 +23,13 @@ Source0:     %{url}/archive/refs/tags/%{version}.tar.gz#/%{name}-%{version}.tar.
 # X11: re-assert gamma ramps after output re-queries and shortly after each
 # reset, so Night Light survives login-time gamma writes by other components
 Patch101:    sonic-win-nightlight-reassert.patch
+# X11: create the backing pixmap and scene texture eagerly at map() instead
+# of lazily inside the first painted frame, so desktop-switch animations do
+# not stall while every newly shown window sets up texture-from-pixmap.
+# Scoped to the map path only: updateWindowPixmap() also runs on resize
+# sync-requests, where eager texture setup is wasted GPU work.
+Patch102:    sonic-win-map-prefetch.patch
+
 ## upstream patches
 
 ## proposed patches
@@ -315,6 +322,14 @@ mkdir -p %{buildroot}%{_sysconfdir}/xdg/Xwayland-session.d
 
 
 %changelog
+* Fri Nov 20 2026 Anders da Silva Rytter Hansen <andersrh@users.noreply.github.com> - 6.8.2-10
+- Rework the map-time texture prefetch (dev/testing only for now):
+  move the eager texture-from-pixmap setup out of
+  updateWindowPixmap() into the map() path, so it no longer fires on
+  every resize sync-request, and only drop the GL context when this
+  code bound it itself - previously an already-current context could
+  be released out from under an outer render path.
+
 * Fri Nov 20 2026 Anders da Silva Rytter Hansen <andersrh@users.noreply.github.com> - 6.8.2-9
 - Drop the map-time texture prefetch patch entirely: eager GLX
   texture creation sat in updateWindowPixmap(), which also runs on

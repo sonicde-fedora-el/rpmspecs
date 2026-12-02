@@ -1,0 +1,53 @@
+--- a/src/x11window.cpp	2026-11-09 15:05:44.000000000 -0300
++++ b/src/x11window.cpp	2026-11-20 12:54:34.088006660 -0300
+@@ -25,9 +25,11 @@
+ #include "group.h"
+ #include "killprompt.h"
+ #include "netinfo.h"
++#include "opengl/openglcontext.h"
+ #include "placement.h"
+ #include "scene/surfaceitem_x11.h"
+ #include "scene/windowitem.h"
++#include "scene/workspacescene.h"
+ #include "screenedge.h"
+ #include "shadow.h"
+ #include "tiles/tilemanager.h"
+@@ -1938,6 +1940,38 @@
+     } else {
+         exportMappingState(XCB_ICCCM_WM_STATE_ICONIC);
+     }
++
++    // Create the backing pixmap and its scene texture right away instead of
++    // lazily inside the first painted frame. On desktop switches the slide
++    // effect would otherwise stall mid-animation while every newly shown
++    // window waits for its pixmap naming and texture-from-pixmap setup.
++    // This deliberately lives in the map path only: doing the texture setup
++    // inside updateWindowPixmap() would also trigger it on every resize
++    // sync-request, which costs GPU time far outside the desktop-switch path.
++    if (Compositor::compositing()) {
++        updateWindowPixmap();
++        if (SurfaceItem *item = surfaceItem()) {
++            if (SurfacePixmap *surfacePixmap = item->pixmap();
++                surfacePixmap && surfacePixmap->isValid() && !surfacePixmap->isDiscarded()) {
++                SurfaceTexture *surfaceTexture = surfacePixmap->texture();
++                if (surfaceTexture && !surfaceTexture->isValid()) {
++                    if (Compositor *compositor = Compositor::self(); compositor && compositor->scene()) {
++                        WorkspaceScene *scene = compositor->scene();
++                        // Only release the context if we had to bind it
++                        // ourselves; ripping it away from an outer render path
++                        // that already holds it would corrupt that frame.
++                        const bool contextWasCurrent = OpenGlContext::currentContext() == scene->openglContext();
++                        if (contextWasCurrent || scene->makeOpenGLContextCurrent()) {
++                            surfaceTexture->create();
++                            if (!contextWasCurrent) {
++                                scene->doneOpenGLContextCurrent();
++                            }
++                        }
++                    }
++                }
++            }
++        }
++    }
+ }
+ 
+ /**

@@ -9,7 +9,7 @@
 Name:    sonic-workspace
 Summary: Plasma workspace, applications and applets
 Version: 6.8.2
-Release:        11%{?dist}
+Release:        12%{?dist}
 
 # Automatically converted from old format: BSD-2-Clause AND BSD-3-Clause AND CC0-1.0 AND GPL-2.0-only AND GPL-2.0-or-later AND GPL-3.0-only AND LGPL-2.0-only AND LGPL-2.0-or-later AND LGPL-2.1-only AND LGPL-2.1-or-later AND LGPL-3.0-only AND LGPL-3.0-or-later AND (GPL-2.0-only OR GPL-3.0-only) AND (LGPL-2.1-only OR LGPL-3.0-only) AND MIT - review is highly recommended.
 License: BSD-2-Clause AND BSD-3-Clause AND CC0-1.0 AND GPL-2.0-only AND GPL-2.0-or-later AND GPL-3.0-only AND LGPL-2.0-only AND LGPL-2.0-or-later AND LGPL-2.1-only AND LGPL-2.1-or-later AND LGPL-3.0-only AND LGPL-3.0-or-later AND (GPL-2.0-only OR GPL-3.0-only) AND (LGPL-2.1-only OR LGPL-3.0-only) AND MIT
@@ -47,6 +47,11 @@ Source41:       spice-vdagent.conf
 Patch106:       plasma-workspace-5.27.80-enable-open-terminal-action.patch
 # default to enable the lock/logout actions
 Patch107:       plasma-workspace-5.27.80-enable-lock-logout-action.patch
+# X11: defer mask/blur-region/screen-region updates to the end of the
+# floatingness animation instead of applying them every frame, and jump
+# the transition to its end state when triggered by a desktop switch
+Patch110:       sonic-workspace-panel-anim.patch
+
 # udev
 BuildRequires:  zlib-devel
 BuildRequires:  libGL-devel
@@ -678,6 +683,10 @@ fi
 
 
 %changelog
+* Sat Nov 21 2026 Anders da Silva Rytter Hansen <andersrh@users.noreply.github.com> - 6.8.2-12
+- Re-add the panel floatingness patch for the dev repo on top of the
+  xorg-x11-server-Xorg dependency fix.
+
 * Sat Nov 21 2026 Anders da Silva Rytter Hansen <andersrh@users.noreply.github.com> - 6.8.2-11
 - x11: require xorg-x11-server-Xorg instead of xlibre-xserver-Xorg -
   the canonical name is provided by XLibre on EL10 and by stock Xorg
